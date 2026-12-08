@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05060f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="중력밀수꾼">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>중력 밀수꾼 · Gravity Smuggler</title>
+<meta name="claude:search" content="중력 밀수꾼은 휴대폰과 PC에서 즐기는 우주 물리 아케이드 게임입니다. 중력장을 만들어 우주선과 소행성, 화물을 끌어당기거나 밀어내며 화물을 모아 탈출 게이트로 운반합니다. 어두운 우주 배경에 네온 도형 그래픽이며, 5개 섹터와 업그레이드, 콤보 점수가 있습니다. 소행성 피하기, 중력 슈팅 아케이드 장르입니다.">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#05060f;color:#e8ecff;
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    -webkit-user-select:none;user-select:none;touch-action:none}
+  canvas{display:block;cursor:crosshair}
+  #ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    background:rgba(3,4,12,.72);backdrop-filter:blur(3px);z-index:10;padding:16px}
+  #ov.hide{display:none}
+  .panel{max-width:640px;width:100%;text-align:center;background:rgba(14,18,40,.92);
+    border:1px solid #2b3570;border-radius:18px;padding:28px 26px;box-shadow:0 20px 60px rgba(0,0,0,.5);
+    max-height:100%;overflow:auto}
+  h1{font-size:clamp(30px,6vw,46px);letter-spacing:2px;
+    background:linear-gradient(90deg,#5ff6ff,#c77dff,#ffc93c);-webkit-background-clip:text;background-clip:text;color:transparent}
+  h2{font-size:26px;margin-bottom:6px}
+  .sub{color:#8f9bd6;margin:6px 0 18px;font-size:14px}
+  .credit{color:#6c78b8;font-size:12px;margin-top:14px}
+  .ctrl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;text-align:left;margin:14px auto;max-width:430px;font-size:14px}
+  .ctrl b{color:#5ff6ff;white-space:nowrap}
+  .tip{font-size:13px;color:#aab3e6;line-height:1.6;margin:10px 0}
+  button.big{margin-top:16px;padding:13px 34px;font-size:18px;font-weight:700;border:0;border-radius:12px;cursor:pointer;
+    background:linear-gradient(90deg,#28d7e6,#8a5cff);color:#fff;box-shadow:0 6px 20px rgba(80,120,255,.4)}
+  button.big:hover{filter:brightness(1.15)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:16px}
+  .card{background:#141a3a;border:1px solid #33408a;border-radius:14px;padding:16px 12px;cursor:pointer;transition:.15s}
+  .card:hover{transform:translateY(-3px);border-color:#5ff6ff;background:#1a2250}
+  .card .ic{font-size:34px}
+  .card .nm{font-weight:700;margin:8px 0 4px}
+  .card .ds{font-size:13px;color:#aab3e6}
+  .card .lv{font-size:11px;color:#6c78b8;margin-top:6px}
+  .sum{font-size:15px;line-height:1.8;color:#cfd6ff}
+  .sum .g{color:#ffc93c;font-weight:700}
+  .score{font-size:40px;font-weight:800;color:#ffc93c;margin:6px 0}
+  .tb{position:fixed;z-index:5;display:none;border-radius:50%;width:76px;height:76px;border:2px solid rgba(255,255,255,.35);
+    background:rgba(40,50,110,.45);color:#fff;font-weight:700;font-size:15px;align-items:center;justify-content:center}
+  body.touch .tb{display:flex}
+  #tbPush{right:22px;bottom:110px}
+  #tbPush{right:calc(env(safe-area-inset-right) + 22px);bottom:calc(env(safe-area-inset-bottom) + 112px)}
+  #tbBoost{right:calc(env(safe-area-inset-right) + 112px);bottom:calc(env(safe-area-inset-bottom) + 28px)}
+  #tbPause{width:44px;height:44px;font-size:18px;border-radius:12px;right:calc(env(safe-area-inset-right) + 14px);top:calc(env(safe-area-inset-top) + 98px)}
+  .tb.on{background:rgba(255,90,140,.6);border-color:#ff9db5}
+  html,body{overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  #ov{padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  #safe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  button.sm{margin-top:12px;padding:11px 20px;min-height:44px;font-size:15px;border-radius:10px;border:1px solid #3a4690;background:#141a3a;color:#cfd6ff;cursor:pointer}
+  .only-touch{display:none} body.touch .only-touch{display:grid} body.touch .only-mouse{display:none}
+  @media (max-width:520px){
+    .panel{padding:20px 16px;border-radius:14px}
+    .ctrl{font-size:13px;gap:5px 10px}
+    .cards{grid-template-columns:minmax(0,1fr)}
+    .card{display:grid;grid-template-columns:44px 1fr;text-align:left;align-items:center;gap:0 10px;padding:12px}
+    .card .ic{grid-row:span 3;font-size:30px}.card .nm{margin:0}
+    button.big{width:100%}
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="tb" id="tbPush">밀기</div>
+<div class="tb" id="tbBoost">부스트</div>
+<div class="tb" id="tbPause">⏸</div>
+<div id="safe"></div>
+<div id="ov"></div>
+<script>
+'use strict';
+/* =========================================================
+   중력 밀수꾼 (Gravity Smuggler)
+   기획·밸런스·리뷰: ChatGPT  /  구현: Claude
+   ========================================================= */
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const ov = document.getElementById('ov');
+let VW = 0, VH = 0, DPR = 1, Z = 1;
+function resize() {
+  DPR = Math.min(COARSE ? 1.75 : 2, window.devicePixelRatio || 1);
+  VW = innerWidth; VH = innerHeight;
+  cv.width = VW * DPR; cv.height = VH * DPR;
+  cv.style.width = VW + 'px'; cv.style.height = VH + 'px';
+  Z = Math.min(VW, VH) < 600 ? 0.62 : (VW < 1000 ? 0.8 : 1);
+  const cs = getComputedStyle(document.getElementById('safe'));
+  SAFE = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
+  HS = VW < 520 ? 0.8 : 1;
+}
+let SAFE = { t: 0, r: 0, b: 0, l: 0 }, HS = 1;
+// 휴대폰: 터치 UI 켜고, 그림자 효과를 꺼서 프레임 확보
+const COARSE = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+if (COARSE) {
+  document.body.classList.add('touch');
+  Object.defineProperty(ctx, 'shadowBlur', { get: () => 0, set: () => { } });
+}
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { } }
+addEventListener('resize', resize); resize();
+
+const WORLD = { w: 2600, h: 1700 };
+const START = { x: 220, y: WORLD.h / 2 };
+const MAX_TAIL = 6, REST = 30, WELL_R = 280;
+
+const SECTORS = [
+  { name: '외곽 항로', time: 75, ast: 12, deb: 0, drone: 0, mine: 0, pir: 0, cargo: 10, hint: '소행성을 피하며 화물을 모아 게이트로!' },
+  { name: '잔해 지대', time: 80, ast: 12, deb: 6, drone: 0, mine: 0, pir: 0, cargo: 11, hint: '⚠ 회전하는 잔해가 궤도를 돈다' },
+  { name: '해적 통로', time: 85, ast: 12, deb: 4, drone: 4, mine: 0, pir: 0, cargo: 12, hint: '⚠ 추적 드론 출현. 소행성을 던져 격추하라' },
+  { name: '중력 폭풍', time: 90, ast: 13, deb: 4, drone: 3, mine: 6, pir: 0, cargo: 13, hint: '⚠ 중력 지뢰가 모든 것을 끌어당긴다' },
+  { name: '봉쇄 구역', time: 90, ast: 13, deb: 4, drone: 4, mine: 4, pir: 4, cargo: 14, hint: '⚠ 해적 포대! 밀어내기로 탄환을 되돌려라' },
+];
+const CARGO = [
+  { name: '일반 광물', color: '#b8c0cc', val: 100, w: 1.0, r: 9 },
+  { name: '에너지 수정', color: '#3ff0e0', val: 200, w: 1.2, r: 10 },
+  { name: '희귀 합금', color: '#ffc93c', val: 350, w: 1.7, r: 11 },
+  { name: '고대 유물', color: '#c77dff', val: 600, w: 2.2, r: 12 },
+];
+const UPG = [
+  { id: 'thr', icon: '🔥', name: '고효율 추진기', desc: '추진 에너지 소모 -25%' },
+  { id: 'amp', icon: '🌀', name: '중력 증폭기', desc: '중력장 세기 +30%' },
+  { id: 'cap', icon: '🔋', name: '에너지 축전기', desc: '최대 에너지 +30%' },
+  { id: 'hull', icon: '🛡️', name: '강화 선체', desc: '내구도 1칸 회복' },
+  { id: 'rope', icon: '🪢', name: '초경량 밧줄', desc: '화물 무게 페널티 -30%' },
+  { id: 'mag', icon: '🧲', name: '자석 수집기', desc: '주변 화물을 자동으로 끌어당김' },
+];
+
+/* ---------- utils ---------- */
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const fmt = n => Math.round(n).toLocaleString('ko-KR');
+function lerpAng(a, b, t) { let d = ((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI; return a + d * t; }
+
+/* ---------- sound ---------- */
+let AC = null, muted = false;
+function sfx(f, d = 0.1, type = 'sine', v = 0.12, f2) {
+  if (muted) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0008, t + d);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + 0.02);
+  } catch (e) { }
+}
+
+/* ---------- state ---------- */
+let G = null, state = 'title', cam = { x: 0, y: 0 }, banner = 0, dyingT = 0;
+const best = () => +(store('gs_best') || 0);
+
+function maxEnergy() { return 100 * Math.pow(1.3, G.upg.cap); }
+function gravStrength() { return 1100 * Math.pow(1.3, G.upg.amp); }
+// v2(GPT 리뷰): 5번째 화물부터 무게 페널티 20% 완화
+function tailWeight() { let w = 0; G.tail.forEach((c, i) => w += CARGO[c.type].w * (i >= 4 ? 0.8 : 1)); return w * Math.pow(0.7, G.upg.rope); }
+
+function newRun() {
+  G = { sector: 0, score: 0, hull: 3, maxHull: 3,
+        upg: { thr: 0, amp: 0, cap: 0, hull: 0, rope: 0, mag: 0 },
+        stats: { cargo: 0, kills: 0, lost: 0 } };
+  startSector();
+}
+
+function freePos(margin, minStart = 380) {
+  for (let k = 0; k < 80; k++) {
+    const x = rnd(90, WORLD.w - 90), y = rnd(90, WORLD.h - 90);
+    if (Math.hypot(x - START.x, y - START.y) < minStart) continue;
+    if (Math.hypot(x - G.gate.x, y - G.gate.y) < 190) continue;
+    let ok = true;
+    for (const o of G.ast) if (Math.hypot(x - o.x, y - o.y) < o.r + margin) { ok = false; break; }
+    if (ok) for (const o of G.mines) if (Math.hypot(x - o.x, y - o.y) < 60 + margin) { ok = false; break; }
+    if (ok) return { x, y };
+  }
+  return { x: rnd(500, WORLD.w - 300), y: rnd(100, WORLD.h - 100) };
+}
+
+function makeAsteroid(x, y, r) {
+  const pts = []; const n = 9 + (Math.random() * 3 | 0);
+  for (let i = 0; i < n; i++) pts.push(rnd(0.72, 1.08));
+  const a = rnd(0, 6.28), sp = rnd(15, 55);
+  return { x, y, r, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, rot: rnd(0, 6.28), vr: rnd(-0.8, 0.8), pts };
+}
+
+function startSector() {
+  const S = SECTORS[G.sector];
+  Object.assign(G, {
+    time: S.time, t: 0, energy: 0, exhausted: false,
+    ship: { x: START.x, y: START.y, vx: 0, vy: 0, a: 0, inv: 1.5, thrust: false, r: 13 },
+    tail: [], loose: [], ast: [], deb: [], drones: [], mines: [], pirates: [], bullets: [], parts: [], texts: [],
+    combo: 0, comboT: 0, lostThis: false, pending: 0, shake: 0, well: null,
+    gate: { x: WORLD.w - 260, y: rnd(260, WORLD.h - 260), r: 56, rot: 0 },
+  });
+  G.energy = maxEnergy();
+  for (let i = 0; i < S.mine; i++) { const p = freePos(160, 520); G.mines.push({ x: p.x, y: p.y, r: 15, R: 230, ph: rnd(0, 6) }); }
+  for (let i = 0; i < S.ast; i++) { const r = rnd(18, 44); const p = freePos(r + 40); G.ast.push(makeAsteroid(p.x, p.y, r)); }
+  for (let i = 0; i < S.deb; i++) {
+    const p = freePos(80, 450);
+    G.deb.push({ cx: p.x, cy: p.y, cvx: 0, cvy: 0, ang: rnd(0, 6.28), orb: rnd(60, 115), spd: rnd(1.1, 1.9) * (Math.random() < .5 ? -1 : 1), rot: 0, x: p.x, y: p.y, r: 14 });
+  }
+  for (let i = 0; i < S.drone; i++) { const p = freePos(60, 700); G.drones.push({ x: p.x, y: p.y, vx: 0, vy: 0, r: 13, ph: rnd(0, 6) }); }
+  for (let i = 0; i < S.pir; i++) { const p = freePos(80, 750); G.pirates.push({ x: p.x, y: p.y, vx: 0, vy: 0, r: 20, cd: rnd(1.5, 3), a: 0 }); }
+  // cargo (v2, GPT 리뷰): 섹터별 [일반, 중급, 고급] 비율. 고급 = 희귀 합금 2/3, 고대 유물 1/3
+  const MIX = [[.65, .25, .10], [.65, .25, .10], [.45, .35, .20], [.35, .35, .30], [.25, .35, .40]][G.sector];
+  const hazards = [...G.ast, ...G.mines.map(m => ({ x: m.x, y: m.y, r: 95 })), ...G.deb.map(d => ({ x: d.cx, y: d.cy, r: d.orb + 20 }))];
+  for (let i = 0; i < S.cargo; i++) {
+    const q = Math.random(); let t;
+    if (q < MIX[0]) t = 0; else if (q < MIX[0] + MIX[1]) t = 1; else t = Math.random() < 1 / 3 ? 3 : 2;
+    let p;
+    if (t === 3 && hazards.length) {
+      // 고대 유물은 위험 요소 바로 옆에
+      for (let k = 0; k < 20; k++) {
+        const h = hazards[Math.random() * hazards.length | 0], a = rnd(0, 6.28), rr = h.r + rnd(28, 50);
+        const c = { x: clamp(h.x + Math.cos(a) * rr, 60, WORLD.w - 60), y: clamp(h.y + Math.sin(a) * rr, 60, WORLD.h - 60) };
+        if (Math.hypot(c.x - START.x, c.y - START.y) > 600 && Math.hypot(c.x - G.gate.x, c.y - G.gate.y) > 300) { p = c; break; }
+      }
+    }
+    if (!p && t >= 2) {
+      // 고가 화물은 게이트에서 먼 곳
+      let bestD = -1;
+      for (let k = 0; k < 6; k++) { const c = freePos(30, 650), d = Math.hypot(c.x - G.gate.x, c.y - G.gate.y); if (d > bestD) { bestD = d; p = c; } }
+    }
+    if (!p) p = freePos(30, 300);
+    G.loose.push({ x: p.x, y: p.y, vx: 0, vy: 0, type: t, bob: rnd(0, 6) });
+  }
+  if (G.graceNext) { G.ship.inv = 5; G.graceNext = false; }
+  cam.x = clamp(START.x - VW / Z / 2, 0, Math.max(0, WORLD.w - VW / Z));
+  cam.y = clamp(START.y - VH / Z / 2, 0, Math.max(0, WORLD.h - VH / Z));
+  banner = 3.2; state = 'play'; hideOv();
+  sfx(220, 0.4, 'triangle', 0.1, 660);
+}
+
+/* ---------- input ---------- */
+const keys = {}, mouse = { x: 0, y: 0, l: false, r: false };
+addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (e.code === 'Space' && state === 'play' && !e.repeat) boost();
+  if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) togglePause();
+  if (e.code === 'KeyM' && !e.repeat) muted = !muted;
+  if (e.code === 'Enter' && (state === 'title' || state === 'over')) newRun();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+cv.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+cv.addEventListener('mousedown', e => { mouse.x = e.clientX; mouse.y = e.clientY; if (e.button === 0) mouse.l = true; if (e.button === 2) mouse.r = true; });
+addEventListener('mouseup', e => { if (e.button === 0) mouse.l = false; if (e.button === 2) mouse.r = false; });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.l = mouse.r = false; if (state === 'play') togglePause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') togglePause(); });
+
+const touch = { joy: null, well: null, push: false };
+function isTouch() { return document.body.classList.contains('touch'); }
+cv.addEventListener('touchstart', e => {
+  e.preventDefault(); document.body.classList.add('touch');
+  for (const t of e.changedTouches) {
+    if (!touch.joy && t.clientX < VW * 0.42 && t.clientY > VH * 0.3)
+      touch.joy = { id: t.identifier, ox: t.clientX, oy: t.clientY, x: t.clientX, y: t.clientY };
+    else if (!touch.well) touch.well = { id: t.identifier, x: t.clientX, y: t.clientY };
+  }
+}, { passive: false });
+cv.addEventListener('touchmove', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (touch.joy && touch.joy.id === t.identifier) { touch.joy.x = t.clientX; touch.joy.y = t.clientY; }
+    if (touch.well && touch.well.id === t.identifier) { touch.well.x = t.clientX; touch.well.y = t.clientY; }
+  }
+}, { passive: false });
+const tEnd = e => {
+  for (const t of e.changedTouches) {
+    if (touch.joy && touch.joy.id === t.identifier) touch.joy = null;
+    if (touch.well && touch.well.id === t.identifier) touch.well = null;
+  }
+};
+cv.addEventListener('touchend', tEnd); cv.addEventListener('touchcancel', tEnd);
+const tbPush = document.getElementById('tbPush'), tbBoost = document.getElementById('tbBoost');
+function setPush(on) { touch.push = on; tbPush.classList.toggle('on', on); tbPush.textContent = on ? '밀기 ON' : '밀기'; }
+tbPush.addEventListener('touchstart', e => { e.preventDefault(); setPush(!touch.push); buzz(10); }, { passive: false });
+document.getElementById('tbPause').addEventListener('touchstart', e => { e.preventDefault(); togglePause(); }, { passive: false });
+tbBoost.addEventListener('touchstart', e => { e.preventDefault(); if (state === 'play') boost(); }, { passive: false });
+
+function inputDir() {
+  let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  let iy = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
+  if (touch.joy) {
+    const dx = touch.joy.x - touch.joy.ox, dy = touch.joy.y - touch.joy.oy, d = Math.hypot(dx, dy);
+    if (d > 8) { const m = Math.min(1, d / 55); ix += dx / d * m; iy += dy / d * m; }
+  }
+  const l = Math.hypot(ix, iy); if (l > 1) { ix /= l; iy /= l; }
+  return [ix, iy];
+}
+
+function boost() {
+  const s = G.ship;
+  if (G.energy < 25) { addText(s.x, s.y - 24, '에너지 부족', '#ff6b8b'); sfx(140, 0.12, 'square', 0.05); return; }
+  G.energy -= 25;
+  let [ix, iy] = inputDir();
+  if (Math.hypot(ix, iy) < 0.1) { ix = Math.cos(s.a); iy = Math.sin(s.a); }
+  const l = Math.hypot(ix, iy); ix /= l; iy /= l;
+  const p = 430 / (1 + 0.06 * tailWeight());
+  s.vx += ix * p; s.vy += iy * p;
+  for (let i = 0; i < 18; i++) burst(s.x - ix * 12, s.y - iy * 12, '#5ff6ff', 1, -ix * 220 + rnd(-90, 90), -iy * 220 + rnd(-90, 90));
+  G.shake = Math.max(G.shake, 4); sfx(180, 0.25, 'sawtooth', 0.08, 520);
+}
+
+/* ---------- effects ---------- */
+function burst(x, y, color, n = 10, vx, vy, size = 3, life = 0.6) {
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, 6.28), sp = rnd(40, 260);
+    G.parts.push({ x, y, vx: vx !== undefined ? vx : Math.cos(a) * sp, vy: vy !== undefined ? vy : Math.sin(a) * sp, life: rnd(life * .5, life), max: life, color, size: rnd(size * .5, size) });
+  }
+}
+function addText(x, y, text, color = '#fff', size = 16) { G.texts.push({ x, y, text, color, size, life: 1.2 }); }
+
+/* ---------- gameplay ---------- */
+function wellAcc(o, factor) {
+  const w = G.well; if (!w) return;
+  const dx = w.x - o.x, dy = w.y - o.y, d = Math.hypot(dx, dy);
+  if (d > WELL_R || d < 0.5) return;
+  let f = w.sign * gravStrength() * factor * (1 - d / WELL_R);
+  if (w.sign > 0 && d < 36) f *= d / 36;            // 중심부 떨림 방지
+  o.vx += dx / d * f * G.dt; o.vy += dy / d * f * G.dt;
+}
+function mineAcc(o, factor) {
+  for (const m of G.mines) {
+    const dx = m.x - o.x, dy = m.y - o.y, d = Math.hypot(dx, dy);
+    if (d > m.R || d < 1) continue;
+    const f = 360 * factor * (1 - d / m.R);
+    o.vx += dx / d * f * G.dt; o.vy += dy / d * f * G.dt;
+  }
+}
+function walls(o, r, bounce = 0.6) {
+  if (o.x < r) { o.x = r; o.vx = Math.abs(o.vx) * bounce; }
+  if (o.x > WORLD.w - r) { o.x = WORLD.w - r; o.vx = -Math.abs(o.vx) * bounce; }
+  if (o.y < r) { o.y = r; o.vy = Math.abs(o.vy) * bounce; }
+  if (o.y > WORLD.h - r) { o.y = WORLD.h - r; o.vy = -Math.abs(o.vy) * bounce; }
+}
+function separate(a, ar, b, br, ma = 1, mb = 1, restitution = 0.8) {
+  const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01, ov = ar + br - d;
+  if (ov <= 0) return false;
+  const nx = dx / d, ny = dy / d, tm = ma + mb;
+  a.x -= nx * ov * (mb / tm); a.y -= ny * ov * (mb / tm);
+  b.x += nx * ov * (ma / tm); b.y += ny * ov * (ma / tm);
+  const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+  if (rv < 0) {
+    const j = -(1 + restitution) * rv / (1 / ma + 1 / mb);
+    a.vx -= j * nx / ma; a.vy -= j * ny / ma; b.vx += j * nx / mb; b.vy += j * ny / mb;
+  }
+  return true;
+}
+
+function hit(reason) {
+  const s = G.ship;
+  if (s.inv > 0 || state !== 'play') return;
+  G.hull--; s.inv = 1.5; G.shake = 16; G.combo = 0; G.comboT = 0; buzz(90);
+  burst(s.x, s.y, '#ff6b8b', 26, undefined, undefined, 4, 0.8);
+  sfx(90, 0.35, 'sawtooth', 0.15, 40);
+  if (G.tail.length) { dropCargo(); addText(s.x, s.y - 30, '화물 손실!', '#ff6b8b', 18); }
+  if (G.hull <= 0) die();
+}
+function dropCargo() {
+  const c = G.tail.pop(); if (!c) return;
+  G.pending -= c.value; G.lostThis = true; G.stats.lost++;
+  const a = rnd(0, 6.28);
+  G.loose.push({ x: c.x, y: c.y, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160, type: c.type, bob: 0, cool: 1.0 });
+}
+function die() {
+  state = 'dying'; dyingT = 1.6; buzz([60, 40, 160]);
+  const s = G.ship;
+  for (let i = 0; i < 3; i++) burst(s.x, s.y, ['#ffc93c', '#ff6b8b', '#5ff6ff'][i], 30, undefined, undefined, 5, 1.2);
+  G.shake = 26; sfx(60, 0.9, 'sawtooth', 0.2, 30);
+}
+function kill(o, list, pts, color, label) {
+  const i = list.indexOf(o); if (i < 0) return;
+  list.splice(i, 1);
+  burst(o.x, o.y, color, 22, undefined, undefined, 4, 0.8);
+  if (pts > 0) {
+    G.score += pts; G.stats.kills++;
+    addText(o.x, o.y - 20, `${label} +${pts}`, '#ffc93c', 16);
+    // v2(GPT 리뷰): 3초 안에 연속 격추하면 +300 (화물 콤보와 별도)
+    if (G.lastKill !== undefined && G.t - G.lastKill <= 3) {
+      G.score += 300; addText(o.x, o.y - 42, '연쇄 격추! +300', '#ff4dd2', 20); sfx(880, 0.2, 'triangle', 0.1, 1320);
+    }
+    G.lastKill = G.t;
+  }
+  G.shake = Math.max(G.shake, 7); sfx(300, 0.3, 'square', 0.08, 80);
+}
+function mineBlast(m) {
+  const i = G.mines.indexOf(m); if (i < 0) return;
+  G.mines.splice(i, 1);
+  burst(m.x, m.y, '#c77dff', 40, undefined, undefined, 5, 1);
+  G.shake = Math.max(G.shake, 12); sfx(70, 0.5, 'sawtooth', 0.14, 30);
+  const push = (o, f) => {
+    const dx = o.x - m.x, dy = o.y - m.y, d = Math.hypot(dx, dy) || 1;
+    if (d < 190) { const k = 520 * f * (1 - d / 190); o.vx += dx / d * k; o.vy += dy / d * k; }
+  };
+  push(G.ship, 1); G.tail.forEach(c => push(c, 1)); G.loose.forEach(c => push(c, 1));
+  G.ast.forEach(a => push(a, 22 / a.r));
+  for (const d of [...G.drones]) if (dist(d, m) < 110) kill(d, G.drones, 200, '#ff4d6d', '드론 격추');
+  for (const p of [...G.pirates]) if (dist(p, m) < 110) kill(p, G.pirates, 400, '#ff4dd2', '해적 격파');
+  if (dist(G.ship, m) < 70) hit();
+}
+
+function pickup(c) {
+  if (G.tail.length >= MAX_TAIL) return false;
+  const T = CARGO[c.type];
+  G.combo = G.comboT > 0 ? G.combo + 1 : 1; G.comboT = 5;
+  const mult = G.combo >= 8 ? 3 : G.combo >= 5 ? 2 : G.combo >= 3 ? 1.5 : 1;
+  const value = Math.round(T.val * mult);
+  G.pending += value; G.stats.cargo++;
+  G.tail.push({ x: c.x, y: c.y, vx: c.vx, vy: c.vy, type: c.type, value });
+  addText(c.x, c.y - 18, `+${value}${mult > 1 ? ' ×' + mult : ''}`, T.color, 16 + (mult > 1 ? 3 : 0));
+  burst(c.x, c.y, T.color, 12, undefined, undefined, 3, 0.5);
+  sfx(440 + G.combo * 60, 0.12, 'triangle', 0.1, 880 + G.combo * 80);
+  return true;
+}
+
+function clearSector() {
+  const S = SECTORS[G.sector];
+  const intact = !G.lostThis && G.tail.length > 0;
+  const gain = G.pending + 500 + (intact ? 300 : 0);
+  const summary = { name: S.name, n: G.tail.length, cargo: G.pending, intact, gain, timeLeft: G.time };
+  G.score += gain;
+  burst(G.gate.x, G.gate.y, '#5ff6ff', 60, undefined, undefined, 5, 1.2);
+  sfx(523, 0.15, 'triangle', 0.12); setTimeout(() => sfx(659, 0.15, 'triangle', 0.12), 120); setTimeout(() => sfx(784, 0.3, 'triangle', 0.12), 240);
+  if (G.sector >= SECTORS.length - 1) { G.score += G.hull * 1000; gameOver(true, summary); }
+  else showUpgrade(summary);
+}
+// v2(GPT 리뷰): 시간 초과 = 화물 절반 손실, 나머지는 정산. 선체 피해 없음, 다음 섹터 5초 무적
+function timeOut() {
+  const lostN = Math.ceil(G.tail.length / 2);
+  for (let i = 0; i < lostN; i++) { const c = G.tail.pop(); G.pending -= c.value; G.stats.lost++; }
+  const kept = G.tail.length, gain = Math.max(0, G.pending);
+  G.score += gain; G.shake = 20; G.graceNext = true;
+  sfx(100, 0.6, 'sawtooth', 0.15, 40);
+  if (G.sector >= SECTORS.length - 1) { G.score += G.hull * 1000; gameOver(true); return; }
+  showUpgrade({ name: SECTORS[G.sector].name, timeout: true, lostN, kept, gain });
+}
+
+/* ---------- update ---------- */
+function update(dt) {
+  G.dt = dt; G.t += dt;
+  if (banner > 0) banner -= dt;
+  G.shake = Math.max(0, G.shake - 40 * dt);
+  updateFx(dt);
+  if (state === 'dying') {
+    dyingT -= dt; if (dyingT <= 0) gameOver(false);
+    return;
+  }
+  const s = G.ship, S = SECTORS[G.sector];
+  G.time -= dt;
+  if (G.time <= 0) { timeOut(); return; }
+  if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0) G.combo = 0; }
+  s.inv = Math.max(0, s.inv - dt);
+
+  // --- gravity well (shared energy) ---
+  const pushing = mouse.r || keys.ShiftLeft || keys.ShiftRight || (touch.well && touch.push);
+  const pulling = (mouse.l && !pushing) || (touch.well && !touch.push);
+  const sx = touch.well ? touch.well.x : mouse.x, sy = touch.well ? touch.well.y : mouse.y;
+  G.well = null;
+  if (G.exhausted && G.energy >= 15) G.exhausted = false;
+  if ((pulling || pushing) && !G.exhausted) {
+    G.well = { x: cam.x + sx / Z, y: cam.y + sy / Z, sign: pushing ? -1 : 1 };
+    G.energy -= (pushing ? 18 : 12) * dt;
+    if (G.energy <= 0) { G.energy = 0; G.exhausted = true; addText(s.x, s.y - 26, '에너지 고갈', '#ff6b8b'); }
+  }
+
+  // --- ship ---
+  const [ix, iy] = inputDir();
+  const W = tailWeight(), accMult = 1 / (1 + 0.10 * W);
+  s.thrust = Math.hypot(ix, iy) > 0.1;
+  if (s.thrust) {
+    let pow = 600 * accMult;
+    if (G.energy > 0) G.energy -= 9 * Math.pow(0.75, G.upg.thr) * dt; else pow *= 0.45;
+    s.vx += ix * pow * dt; s.vy += iy * pow * dt;
+    s.a = lerpAng(s.a, Math.atan2(iy, ix), Math.min(1, 12 * dt));
+    if (Math.random() < 0.7) burst(s.x - Math.cos(s.a) * 12, s.y - Math.sin(s.a) * 12, Math.random() < .5 ? '#ffb347' : '#ff6b3d', 1, -Math.cos(s.a) * 160 + rnd(-40, 40) + s.vx, -Math.sin(s.a) * 160 + rnd(-40, 40) + s.vy, 3, 0.35);
+  } else if (Math.hypot(s.vx, s.vy) > 40) s.a = lerpAng(s.a, Math.atan2(s.vy, s.vx), Math.min(1, 4 * dt));
+  G.energy += (G.well ? 2 : s.thrust ? 5 : 12) * dt;
+  G.energy = clamp(G.energy, 0, maxEnergy());
+  wellAcc(s, 0.55); mineAcc(s, 1);
+  const damp = Math.pow(0.5 + Math.min(0.22, W * 0.025), dt);
+  s.vx *= damp; s.vy *= damp;
+  const sp = Math.hypot(s.vx, s.vy); if (sp > 620) { s.vx *= 620 / sp; s.vy *= 620 / sp; }
+  s.x += s.vx * dt; s.y += s.vy * dt; walls(s, s.r, 0.5);
+
+  // --- tail (spring rope) ---
+  for (let i = 0; i < G.tail.length; i++) {
+    const c = G.tail[i], prev = i === 0 ? s : G.tail[i - 1], T = CARGO[c.type];
+    let dx = prev.x - c.x, dy = prev.y - c.y, d = Math.hypot(dx, dy) || 0.01;
+    const st = d - REST;
+    if (st > 0) {
+      const k = 36 * st * dt;
+      c.vx += dx / d * k; c.vy += dy / d * k;
+      if (i === 0) { const kk = k * 0.12 * T.w * Math.pow(0.7, G.upg.rope); s.vx -= dx / d * kk; s.vy -= dy / d * kk; }
+    }
+    const rel = Math.min(1, 2.5 * dt);
+    c.vx += (prev.vx - c.vx) * rel; c.vy += (prev.vy - c.vy) * rel;
+    wellAcc(c, 1 / T.w); mineAcc(c, 0.8);
+    const cd = Math.pow(0.6, dt); c.vx *= cd; c.vy *= cd;
+    c.x += c.vx * dt; c.y += c.vy * dt;
+    dx = prev.x - c.x; dy = prev.y - c.y; d = Math.hypot(dx, dy) || 0.01;
+    if (d > REST * 2.2) { const m = d - REST * 2.2; c.x += dx / d * m; c.y += dy / d * m; }
+    walls(c, T.r, 0.4);
+  }
+
+  // --- loose cargo ---
+  const magR = G.upg.mag ? 110 + 60 * G.upg.mag : 0;
+  for (let i = G.loose.length - 1; i >= 0; i--) {
+    const c = G.loose[i], T = CARGO[c.type];
+    c.bob += dt * 2; if (c.cool) c.cool = Math.max(0, c.cool - dt);
+    wellAcc(c, 1 / T.w); mineAcc(c, 0.8);
+    if (magR && G.tail.length < MAX_TAIL) {
+      const dx = s.x - c.x, dy = s.y - c.y, d = Math.hypot(dx, dy);
+      if (d < magR && d > 1) { const f = 300 * G.upg.mag * (1 - d / magR) * dt; c.vx += dx / d * f; c.vy += dy / d * f; }
+    }
+    const cd = Math.pow(0.45, dt); c.vx *= cd; c.vy *= cd;
+    c.x += c.vx * dt; c.y += c.vy * dt; walls(c, T.r, 0.5);
+    if (!c.cool && Math.hypot(s.x - c.x, s.y - c.y) < s.r + T.r + 6) {
+      if (pickup(c)) G.loose.splice(i, 1);
+      else if (!G.fullWarn || G.t - G.fullWarn > 1.5) { G.fullWarn = G.t; addText(s.x, s.y - 28, '적재 가득! 게이트로', '#ffc93c'); }
+    }
+  }
+
+  // --- asteroids ---
+  for (const a of G.ast) {
+    wellAcc(a, 18 / a.r); mineAcc(a, 14 / a.r);
+    const v = Math.hypot(a.vx, a.vy);
+    if (v > 70) { const k = Math.pow(0.72, dt); a.vx *= k; a.vy *= k; }
+    if (v > 700) { a.vx *= 700 / v; a.vy *= 700 / v; }
+    a.x += a.vx * dt; a.y += a.vy * dt; a.rot += a.vr * dt;
+    walls(a, a.r, 0.9);
+  }
+  for (let i = 0; i < G.ast.length; i++)
+    for (let j = i + 1; j < G.ast.length; j++) {
+      const a = G.ast[i], b = G.ast[j];
+      if (Math.abs(a.x - b.x) < a.r + b.r && Math.abs(a.y - b.y) < a.r + b.r) separate(a, a.r, b, b.r, a.r * a.r, b.r * b.r, 0.85);
+    }
+
+  // --- debris ---
+  for (const d of G.deb) {
+    const c = { x: d.cx, y: d.cy, vx: d.cvx, vy: d.cvy };
+    wellAcc(c, 0.3); mineAcc(c, 0.3);
+    d.cvx = c.vx * Math.pow(0.5, dt); d.cvy = c.vy * Math.pow(0.5, dt);
+    d.cx = clamp(d.cx + d.cvx * dt, 120, WORLD.w - 120); d.cy = clamp(d.cy + d.cvy * dt, 120, WORLD.h - 120);
+    d.ang += d.spd * dt; d.rot += 4 * dt;
+    const nx = d.cx + Math.cos(d.ang) * d.orb, ny = d.cy + Math.sin(d.ang) * d.orb * 0.85;
+    d.vx = (nx - d.x) / dt; d.vy = (ny - d.y) / dt; d.x = nx; d.y = ny;
+  }
+
+  // --- drones ---
+  const dSpeed = 110 + G.sector * 8;
+  for (const d of G.drones) {
+    d.ph += dt * 5;
+    const dx = s.x - d.x, dy = s.y - d.y, dd = Math.hypot(dx, dy) || 1;
+    const chase = dd < 900 ? 1 : 0.25;
+    d.vx += (dx / dd * dSpeed * chase - d.vx) * 1.1 * dt;
+    d.vy += (dy / dd * dSpeed * chase - d.vy) * 1.1 * dt;
+    wellAcc(d, 0.9); mineAcc(d, 0.6);
+    d.x += d.vx * dt; d.y += d.vy * dt; walls(d, d.r, 0.8);
+  }
+  for (let i = 0; i < G.drones.length; i++) for (let j = i + 1; j < G.drones.length; j++) separate(G.drones[i], 16, G.drones[j], 16, 1, 1, 0.3);
+
+  // --- pirates ---
+  for (const p of G.pirates) {
+    const dx = s.x - p.x, dy = s.y - p.y, dd = Math.hypot(dx, dy) || 1;
+    p.a = Math.atan2(dy, dx);
+    const want = dd < 750 ? (dd > 420 ? 40 : dd < 300 ? -40 : 0) : 0;
+    p.vx += (dx / dd * want - p.vx) * dt; p.vy += (dy / dd * want - p.vy) * dt;
+    wellAcc(p, 0.3);
+    const pd = Math.pow(0.6, dt); p.vx *= pd; p.vy *= pd;
+    p.x += p.vx * dt; p.y += p.vy * dt; walls(p, p.r, 0.6);
+    p.cd -= dt;
+    if (p.cd <= 0 && dd < 680) {
+      p.cd = rnd(2.1, 2.9);
+      G.bullets.push({ x: p.x + Math.cos(p.a) * 24, y: p.y + Math.sin(p.a) * 24, vx: Math.cos(p.a) * 210, vy: Math.sin(p.a) * 210, life: 4.5, age: 0, r: 5 });
+      burst(p.x + Math.cos(p.a) * 24, p.y + Math.sin(p.a) * 24, '#ff9f43', 6, undefined, undefined, 2, 0.3);
+      sfx(600, 0.08, 'square', 0.04, 300);
+    }
+  }
+
+  // --- bullets ---
+  for (let i = G.bullets.length - 1; i >= 0; i--) {
+    const b = G.bullets[i];
+    wellAcc(b, 1.8);
+    const v = Math.hypot(b.vx, b.vy); if (v > 420) { b.vx *= 420 / v; b.vy *= 420 / v; }
+    b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; b.age += dt;
+    let gone = b.life <= 0 || b.x < 0 || b.y < 0 || b.x > WORLD.w || b.y > WORLD.h;
+    if (!gone) for (const a of G.ast) if (Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r) { gone = true; burst(b.x, b.y, '#ff9f43', 5); break; }
+    if (!gone && b.age > 0.5) for (const p of G.pirates) if (Math.hypot(p.x - b.x, p.y - b.y) < p.r + b.r) { gone = true; kill(p, G.pirates, 500, '#ff4dd2', '반사 격파'); break; }
+    if (!gone) for (const d of G.drones) if (Math.hypot(d.x - b.x, d.y - b.y) < d.r + b.r) { gone = true; kill(d, G.drones, 200, '#ff4d6d', '드론 격추'); break; }
+    if (!gone && Math.hypot(s.x - b.x, s.y - b.y) < s.r + b.r) { gone = true; hit(); }
+    if (gone) G.bullets.splice(i, 1);
+  }
+
+  // --- mines ---
+  for (const m of [...G.mines]) {
+    m.ph += dt * 3;
+    for (const a of G.ast) if (Math.hypot(a.x - m.x, a.y - m.y) < a.r + m.r) { mineBlast(m); break; }
+  }
+
+  // --- collisions with ship & cargo ---
+  for (const a of G.ast) {
+    for (const d of [...G.drones]) {
+      if (Math.hypot(a.x - d.x, a.y - d.y) < a.r + d.r) {
+        const rv = Math.hypot(a.vx - d.vx, a.vy - d.vy);
+        if (rv > 130) kill(d, G.drones, 200, '#ff4d6d', '드론 격추'); else separate(a, a.r, d, d.r, a.r * a.r, 120, 0.5);
+      }
+    }
+    for (const p of [...G.pirates]) {
+      if (Math.hypot(a.x - p.x, a.y - p.y) < a.r + p.r) {
+        const rv = Math.hypot(a.vx - p.vx, a.vy - p.vy);
+        if (rv > 170) kill(p, G.pirates, 400, '#ff4dd2', '해적 격파'); else separate(a, a.r, p, p.r, a.r * a.r, 400, 0.5);
+      }
+    }
+    for (const c of G.tail) separate(a, a.r, c, CARGO[c.type].r, a.r * a.r, 60 * CARGO[c.type].w, 0.5);
+    for (const c of G.loose) separate(a, a.r, c, CARGO[c.type].r, a.r * a.r, 60 * CARGO[c.type].w, 0.5);
+    if (Math.hypot(a.x - s.x, a.y - s.y) < a.r + s.r) {
+      const rv = Math.hypot(a.vx - s.vx, a.vy - s.vy);
+      separate(s, s.r, a, a.r, 120 + W * 20, a.r * a.r, 0.6);
+      if (rv > 60) hit();
+    }
+  }
+  for (const d of G.deb) if (Math.hypot(d.x - s.x, d.y - s.y) < d.r + s.r) { hit(); separate(d, d.r, s, s.r, 1e6, 1, 1); }
+  for (const d of [...G.drones]) if (Math.hypot(d.x - s.x, d.y - s.y) < d.r + s.r) { if (s.inv <= 0) { hit(); kill(d, G.drones, 0, '#ff4d6d', '충돌'); } else separate(s, s.r, d, d.r, 1, 1, 1); }
+  for (const p of G.pirates) if (Math.hypot(p.x - s.x, p.y - s.y) < p.r + s.r) { hit(); separate(p, p.r, s, s.r, 1e6, 1, 1); }
+  for (const m of [...G.mines]) if (Math.hypot(m.x - s.x, m.y - s.y) < m.r + s.r) mineBlast(m);
+
+  // --- gate ---
+  G.gate.rot += dt;
+  if (state === 'play' && dist(s, G.gate) < G.gate.r - 12) clearSector();
+
+  // --- camera ---
+  const vw = VW / Z, vh = VH / Z;
+  const tx = WORLD.w > vw ? clamp(s.x + s.vx * 0.25 - vw / 2, 0, WORLD.w - vw) : (WORLD.w - vw) / 2;
+  const ty = WORLD.h > vh ? clamp(s.y + s.vy * 0.25 - vh / 2, 0, WORLD.h - vh) : (WORLD.h - vh) / 2;
+  cam.x += (tx - cam.x) * Math.min(1, 6 * dt); cam.y += (ty - cam.y) * Math.min(1, 6 * dt);
+}
+function updateFx(dt) {
+  for (let i = G.parts.length - 1; i >= 0; i--) {
+    const p = G.parts[i]; p.life -= dt;
+    if (p.life <= 0) { G.parts.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.pow(0.15, dt); p.vy *= Math.pow(0.15, dt);
+  }
+  if (G.parts.length > 700) G.parts.splice(0, G.parts.length - 700);
+  for (let i = G.texts.length - 1; i >= 0; i--) { const t = G.texts[i]; t.life -= dt; t.y -= 34 * dt; if (t.life <= 0) G.texts.splice(i, 1); }
+}
+
+/* ---------- render ---------- */
+const STARS = [0.15, 0.35, 0.6].map((p, li) => ({ p, s: Array.from({ length: 110 }, () => ({ x: rnd(0, 2600), y: rnd(0, 1700), r: rnd(0.4, 1.1 + li * 0.5), a: rnd(0.3, 1) })) }));
+function drawStars() {
+  for (const L of STARS) {
+    for (const st of L.s) {
+      const x = ((st.x - cam.x * L.p * Z) % 2600 + 2600) % 2600, y = ((st.y - cam.y * L.p * Z) % 1700 + 1700) % 1700;
+      if (x > VW || y > VH) continue;
+      ctx.globalAlpha = st.a * (0.6 + 0.4 * Math.sin(st.x + performance.now() / 900));
+      ctx.fillStyle = '#cfd8ff'; ctx.fillRect(x, y, st.r, st.r);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+function poly(pts) { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); }
+function drawCargo(x, y, type, t, scale = 1) {
+  const T = CARGO[type], r = T.r * scale;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(t);
+  ctx.shadowColor = T.color; ctx.shadowBlur = type === 3 ? 18 : 10;
+  ctx.fillStyle = T.color; ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5;
+  if (type === 0) { poly([[-r, -r * .7], [r * .8, -r], [r, r * .6], [-r * .6, r]]); }
+  else if (type === 1) { poly([[0, -r * 1.25], [r * .7, 0], [0, r * 1.25], [-r * .7, 0]]); }
+  else if (type === 2) { const p = []; for (let i = 0; i < 6; i++) p.push([Math.cos(i * 1.047) * r, Math.sin(i * 1.047) * r]); poly(p); }
+  else { const p = []; for (let i = 0; i < 10; i++) { const rr = i % 2 ? r * .5 : r * 1.25; p.push([Math.cos(i * .628 - 1.57) * rr, Math.sin(i * .628 - 1.57) * rr]); } poly(p); }
+  ctx.fill(); ctx.shadowBlur = 0; ctx.stroke(); ctx.restore();
+}
+function render() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = '#05060f'; ctx.fillRect(0, 0, VW, VH);
+  if (!G) { drawTitleBg(); return; }
+  drawStars();
+  const now = performance.now() / 1000;
+  ctx.save();
+  if (G.shake > 0) ctx.translate(rnd(-G.shake, G.shake) * .5, rnd(-G.shake, G.shake) * .5);
+  ctx.scale(Z, Z); ctx.translate(-cam.x, -cam.y);
+  // grid + border
+  ctx.strokeStyle = 'rgba(90,110,220,.06)'; ctx.lineWidth = 1; ctx.beginPath();
+  const gx0 = Math.floor(cam.x / 100) * 100, gy0 = Math.floor(cam.y / 100) * 100;
+  for (let x = gx0; x < cam.x + VW / Z + 100; x += 100) { ctx.moveTo(x, cam.y); ctx.lineTo(x, cam.y + VH / Z); }
+  for (let y = gy0; y < cam.y + VH / Z + 100; y += 100) { ctx.moveTo(cam.x, y); ctx.lineTo(cam.x + VW / Z, y); }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,90,140,.5)'; ctx.lineWidth = 3; ctx.setLineDash([18, 12]); ctx.strokeRect(0, 0, WORLD.w, WORLD.h); ctx.setLineDash([]);
+
+  // mines
+  for (const m of G.mines) {
+    const g = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.R);
+    g.addColorStop(0, 'rgba(160,80,255,.22)'); g.addColorStop(1, 'rgba(160,80,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(m.x, m.y, m.R, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(199,125,255,.35)'; ctx.setLineDash([6, 10]); ctx.lineWidth = 1.5;
+    const rr = m.R * ((now * 0.4 + m.ph) % 1); ctx.beginPath(); ctx.arc(m.x, m.y, m.R - rr, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#2a0f45'; ctx.strokeStyle = '#c77dff'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = `rgba(255,120,220,${0.5 + 0.5 * Math.sin(m.ph * 2)})`; ctx.beginPath(); ctx.arc(m.x, m.y, 5, 0, 7); ctx.fill();
+  }
+
+  // well
+  if (G.well) {
+    const w = G.well, col = w.sign > 0 ? '95,246,255' : '255,107,139';
+    for (let i = 0; i < 4; i++) {
+      let f = ((now * 1.3 + i / 4) % 1); if (w.sign > 0) f = 1 - f;
+      ctx.strokeStyle = `rgba(${col},${0.45 * (1 - Math.abs(f - .5) * 1.6)})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(w.x, w.y, 12 + f * (WELL_R - 12), 0, 7); ctx.stroke();
+    }
+    ctx.fillStyle = `rgba(${col},.8)`; ctx.beginPath(); ctx.arc(w.x, w.y, 6, 0, 7); ctx.fill();
+  }
+
+  // gate
+  const gt = G.gate;
+  ctx.save(); ctx.translate(gt.x, gt.y);
+  const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, gt.r * 1.6);
+  gg.addColorStop(0, 'rgba(95,246,255,.35)'); gg.addColorStop(1, 'rgba(95,246,255,0)');
+  ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, gt.r * 1.6, 0, 7); ctx.fill();
+  for (let k = 0; k < 3; k++) {
+    ctx.rotate(gt.rot * (k % 2 ? -1 : 1) * 0.7);
+    ctx.strokeStyle = ['#5ff6ff', '#8a5cff', '#ffffff'][k]; ctx.lineWidth = 3 - k * 0.6;
+    ctx.setLineDash([22 - k * 5, 10 + k * 4]); ctx.beginPath(); ctx.arc(0, 0, gt.r - k * 9, 0, 7); ctx.stroke();
+  }
+  ctx.setLineDash([]); ctx.restore();
+  ctx.fillStyle = '#5ff6ff'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('탈출 게이트', gt.x, gt.y - gt.r - 12);
+
+  // loose cargo
+  for (const c of G.loose) drawCargo(c.x, c.y + Math.sin(c.bob) * 3, c.type, now * 0.8 + c.bob);
+
+  // rope + tail
+  if (G.tail.length) {
+    ctx.strokeStyle = 'rgba(200,215,255,.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(G.ship.x, G.ship.y);
+    for (const c of G.tail) ctx.lineTo(c.x, c.y); ctx.stroke();
+    G.tail.forEach((c, i) => drawCargo(c.x, c.y, c.type, now * 1.5 + i));
+  }
+
+  // asteroids
+  for (const a of G.ast) {
+    ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(a.rot);
+    const n = a.pts.length; ctx.beginPath();
+    for (let i = 0; i < n; i++) { const an = i / n * 6.283, rr = a.r * a.pts[i]; i ? ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr) : ctx.moveTo(Math.cos(an) * rr, Math.sin(an) * rr); }
+    ctx.closePath();
+    const sp = Math.hypot(a.vx, a.vy);
+    ctx.fillStyle = sp > 130 ? '#6b5a4a' : '#3d4256'; ctx.fill();
+    ctx.strokeStyle = sp > 130 ? '#ffb347' : '#7a82a8'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.arc(a.r * .25, -a.r * .2, a.r * .22, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  // debris
+  for (const d of G.deb) {
+    ctx.strokeStyle = 'rgba(255,159,67,.12)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(d.cx, d.cy, d.orb, d.orb * .85, 0, 0, 7); ctx.stroke();
+    ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.rot);
+    ctx.fillStyle = '#ff9f43'; ctx.strokeStyle = '#ffd29a'; ctx.lineWidth = 2;
+    poly([[-16, -5], [10, -8], [16, 3], [-6, 7]]); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  // drones
+  for (const d of G.drones) {
+    ctx.save(); ctx.translate(d.x, d.y);
+    ctx.shadowColor = '#ff4d6d'; ctx.shadowBlur = 12;
+    ctx.fillStyle = '#3a0b1a'; ctx.strokeStyle = '#ff4d6d'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, d.r, 0, 7); ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
+    const ea = Math.atan2(G.ship.y - d.y, G.ship.x - d.x);
+    ctx.fillStyle = '#ff4d6d'; ctx.beginPath(); ctx.arc(Math.cos(ea) * 4, Math.sin(ea) * 4, 4 + Math.sin(d.ph) * 1, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,77,109,.6)'; ctx.lineWidth = 2;
+    for (let k = 0; k < 4; k++) { const an = d.ph * 0.6 + k * 1.57; ctx.beginPath(); ctx.moveTo(Math.cos(an) * d.r, Math.sin(an) * d.r); ctx.lineTo(Math.cos(an) * (d.r + 6), Math.sin(an) * (d.r + 6)); ctx.stroke(); }
+    ctx.restore();
+  }
+  // pirates
+  for (const p of G.pirates) {
+    ctx.save(); ctx.translate(p.x, p.y);
+    ctx.shadowColor = '#ff4dd2'; ctx.shadowBlur = 14;
+    ctx.fillStyle = '#2b0a2a'; ctx.strokeStyle = '#ff4dd2'; ctx.lineWidth = 3;
+    const hx = []; for (let i = 0; i < 6; i++) hx.push([Math.cos(i * 1.047 + .52) * p.r, Math.sin(i * 1.047 + .52) * p.r]); poly(hx); ctx.fill(); ctx.stroke();
+    ctx.shadowBlur = 0; ctx.rotate(p.a); ctx.fillStyle = '#ff4dd2'; ctx.fillRect(4, -4, 22, 8);
+    const charge = 1 - clamp(p.cd / 2.5, 0, 1); ctx.fillStyle = `rgba(255,200,80,${charge})`; ctx.beginPath(); ctx.arc(0, 0, 6, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  // bullets
+  for (const b of G.bullets) {
+    ctx.shadowColor = '#ff9f43'; ctx.shadowBlur = 12; ctx.fillStyle = '#ffd29a';
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+  }
+  // ship
+  const s = G.ship;
+  if (state !== 'dying' && !(s.inv > 0 && Math.floor(now * 12) % 2)) {
+    ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.a);
+    if (s.thrust) { ctx.fillStyle = Math.random() < .5 ? '#ffb347' : '#ff6b3d'; poly([[-8, -5], [-8 - rnd(10, 20), 0], [-8, 5]]); ctx.fill(); }
+    ctx.shadowColor = '#5ff6ff'; ctx.shadowBlur = 16;
+    ctx.fillStyle = '#bff9ff'; ctx.strokeStyle = '#5ff6ff'; ctx.lineWidth = 2;
+    poly([[17, 0], [-11, -11], [-6, 0], [-11, 11]]); ctx.fill(); ctx.stroke();
+    ctx.shadowBlur = 0; ctx.fillStyle = '#1b6a8a'; ctx.beginPath(); ctx.arc(3, 0, 3.5, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  // particles
+  for (const p of G.parts) { ctx.globalAlpha = clamp(p.life / p.max, 0, 1); ctx.fillStyle = p.color; ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); }
+  ctx.globalAlpha = 1;
+  // texts
+  ctx.textAlign = 'center';
+  for (const t of G.texts) { ctx.globalAlpha = clamp(t.life, 0, 1); ctx.font = `bold ${t.size}px sans-serif`; ctx.fillStyle = '#000'; ctx.fillText(t.text, t.x + 1, t.y + 1); ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y); }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+
+  drawGateArrow(); drawHUD(now); drawMinimap(); drawTouch();
+  if (banner > 0 && state === 'play') drawBanner();
+}
+function drawGateArrow() {
+  const gx = (G.gate.x - cam.x) * Z, gy = (G.gate.y - cam.y) * Z, m = 40;
+  if (gx > m && gx < VW - m && gy > m && gy < VH - m) return;
+  const cx = VW / 2, cy = VH / 2, a = Math.atan2(gy - cy, gx - cx);
+  const t = Math.min((VW / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (VH / 2 - m) / Math.abs(Math.sin(a) || 1e-6));
+  const x = cx + Math.cos(a) * t, y = cy + Math.sin(a) * t;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+  ctx.fillStyle = `rgba(95,246,255,${0.6 + 0.4 * Math.sin(performance.now() / 200)})`;
+  poly([[16, 0], [-8, -10], [-3, 0], [-8, 10]]); ctx.fill(); ctx.restore();
+  ctx.fillStyle = '#5ff6ff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('GATE', x - Math.cos(a) * 26, y - Math.sin(a) * 26 + 4);
+}
+function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+function drawHUD(now) {
+  const S = SECTORS[G.sector];
+  ctx.save(); ctx.translate(SAFE.l, SAFE.t); ctx.scale(HS, HS);
+  ctx.fillStyle = 'rgba(10,14,34,.72)'; rrect(12, 12, 250, 128, 12); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,110,220,.35)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.textAlign = 'left'; ctx.fillStyle = '#8f9bd6'; ctx.font = '12px sans-serif';
+  ctx.fillText(`섹터 ${G.sector + 1}/5 · ${S.name}`, 24, 32);
+  const tl = Math.max(0, G.time);
+  ctx.font = 'bold 26px sans-serif'; ctx.fillStyle = tl < 15 ? (Math.floor(now * 4) % 2 ? '#ff6b8b' : '#ffd0da') : '#ffffff';
+  ctx.fillText(`${Math.floor(tl / 60)}:${String(Math.floor(tl % 60)).padStart(2, '0')}`, 24, 62);
+  // hull
+  for (let i = 0; i < G.maxHull; i++) {
+    ctx.fillStyle = i < G.hull ? '#5ff6ff' : 'rgba(95,246,255,.15)';
+    rrect(120 + i * 28, 44, 22, 18, 4); ctx.fill();
+  }
+  ctx.fillStyle = '#8f9bd6'; ctx.font = '11px sans-serif'; ctx.fillText('선체', 120, 76);
+  // energy
+  const me = maxEnergy(), ef = G.energy / me;
+  ctx.fillStyle = 'rgba(255,255,255,.08)'; rrect(24, 86, 226, 10, 5); ctx.fill();
+  ctx.fillStyle = G.exhausted ? '#ff6b8b' : ef < 0.25 ? '#ffb347' : '#8a5cff'; rrect(24, 86, 226 * ef, 10, 5); ctx.fill();
+  ctx.fillStyle = '#cfd6ff'; ctx.font = '11px sans-serif'; ctx.fillText(`에너지 ${Math.round(G.energy)}/${Math.round(me)}`, 24, 112);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#ffc93c'; ctx.font = 'bold 13px sans-serif';
+  ctx.fillText(`적재 ${G.tail.length}/${MAX_TAIL}  +${fmt(G.pending)}`, 250, 112);
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 13px sans-serif'; ctx.fillText(`점수 ${fmt(G.score)}`, 250, 131);
+  ctx.textAlign = 'left';
+  if (muted) { ctx.fillStyle = '#6c78b8'; ctx.font = '11px sans-serif'; ctx.fillText('🔇 음소거', 16, 156); }
+  ctx.restore();
+  // combo: 좁은 화면에서는 HUD 아래로
+  if (G.combo >= 2 && G.comboT > 0) {
+    const mult = G.combo >= 8 ? 3 : G.combo >= 5 ? 2 : G.combo >= 3 ? 1.5 : 1;
+    const narrow = VW < 640, cx = narrow ? VW / 2 : VW / 2, cy = SAFE.t + (narrow ? 158 * HS : 40);
+    ctx.textAlign = 'center'; ctx.font = `bold ${narrow ? 20 : 24}px sans-serif`; ctx.fillStyle = '#ffc93c';
+    ctx.fillText(`${G.combo} COMBO  ×${mult}`, cx, cy);
+    ctx.fillStyle = 'rgba(255,201,60,.25)'; rrect(cx - 80, cy + 10, 160, 5, 3); ctx.fill();
+    ctx.fillStyle = '#ffc93c'; rrect(cx - 80, cy + 10, 160 * (G.comboT / 5), 5, 3); ctx.fill();
+  }
+}
+function drawMinimap() {
+  const t = isTouch(), w = t ? 116 : 170, h = w * WORLD.h / WORLD.w, x = VW - w - 14 - SAFE.r, y = t ? 14 + SAFE.t : VH - h - 14, k = w / WORLD.w;
+  ctx.fillStyle = 'rgba(10,14,34,.75)'; rrect(x - 4, y - 4, w + 8, h + 8, 8); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,110,220,.4)'; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.strokeRect(x + cam.x * k, y + cam.y * k, VW / Z * k, VH / Z * k);
+  const dot = (o, c, r = 1.6) => { ctx.fillStyle = c; ctx.fillRect(x + o.x * k - r, y + o.y * k - r, r * 2, r * 2); };
+  G.ast.forEach(a => dot(a, '#596080', 1.5)); G.mines.forEach(m => dot(m, '#c77dff', 2));
+  G.drones.forEach(d => dot(d, '#ff4d6d')); G.pirates.forEach(p => dot(p, '#ff4dd2', 2.2));
+  G.loose.forEach(c => dot(c, CARGO[c.type].color, 1.8));
+  ctx.fillStyle = '#5ff6ff'; ctx.beginPath(); ctx.arc(x + G.gate.x * k, y + G.gate.y * k, 4, 0, 7); ctx.fill();
+  dot(G.ship, '#ffffff', 2.5);
+}
+function drawTouch() {
+  if (!touch.joy) {
+    // 처음 하는 사람을 위한 조이스틱 자리 안내
+    if (isTouch() && G.t < 12 && state === 'play') {
+      const jx = SAFE.l + 90, jy = VH - SAFE.b - 110;
+      ctx.globalAlpha = 0.5 * Math.min(1, (12 - G.t) / 3);
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.setLineDash([6, 8]);
+      ctx.beginPath(); ctx.arc(jx, jy, 55, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#ffffff'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('여기를 끌어서 이동', jx, jy + 4);
+      ctx.fillText('오른쪽 화면을 누르면 중력', VW * 0.68, VH * 0.62);
+      ctx.globalAlpha = 1;
+    }
+    return;
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(touch.joy.ox, touch.joy.oy, 55, 0, 7); ctx.stroke();
+  const dx = touch.joy.x - touch.joy.ox, dy = touch.joy.y - touch.joy.oy, d = Math.hypot(dx, dy), m = Math.min(d, 55) / (d || 1);
+  ctx.fillStyle = 'rgba(95,246,255,.5)'; ctx.beginPath(); ctx.arc(touch.joy.ox + dx * m, touch.joy.oy + dy * m, 22, 0, 7); ctx.fill();
+}
+function drawBanner() {
+  const S = SECTORS[G.sector], a = clamp(Math.min(banner, 3.2 - banner) * 2, 0, 1);
+  ctx.globalAlpha = a; ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(5,6,15,.6)'; ctx.fillRect(0, VH * 0.36, VW, 110);
+  ctx.fillStyle = '#5ff6ff'; ctx.font = 'bold 14px sans-serif'; ctx.fillText(`SECTOR ${G.sector + 1} / 5`, VW / 2, VH * 0.36 + 30);
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 34px sans-serif'; ctx.fillText(S.name, VW / 2, VH * 0.36 + 68);
+  ctx.fillStyle = '#ffc93c'; ctx.font = '15px sans-serif'; ctx.fillText(S.hint, VW / 2, VH * 0.36 + 96);
+  ctx.globalAlpha = 1;
+}
+const TBG = Array.from({ length: 160 }, () => ({ x: Math.random(), y: Math.random(), r: rnd(.5, 2), s: rnd(.2, 1) }));
+function drawTitleBg() {
+  const t = performance.now() / 1000;
+  for (const s of TBG) {
+    const x = ((s.x - t * 0.01 * s.s) % 1 + 1) % 1 * VW;
+    ctx.globalAlpha = 0.4 + 0.6 * s.s; ctx.fillStyle = '#cfd8ff'; ctx.fillRect(x, s.y * VH, s.r, s.r);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- overlays ---------- */
+function hideOv() { ov.classList.add('hide'); ov.innerHTML = ''; }
+function showOv(html) { ov.innerHTML = `<div class="panel">${html}</div>`; ov.classList.remove('hide'); }
+function showTitle() {
+  state = 'title';
+  showOv(`
+    <h1>중력 밀수꾼</h1>
+    <div class="sub">GRAVITY SMUGGLER · 중력으로 우주를 주무르는 화물 회수 아케이드</div>
+    <div class="ctrl only-mouse">
+      <b>WASD / 방향키</b><span>추진 (에너지 소모)</span>
+      <b>마우스 왼쪽 유지</b><span>커서 위치에 중력 우물: 끌어당기기</span>
+      <b>오른쪽 / Shift</b><span>밀어내기 (소행성 던지기, 탄환 반사)</span>
+      <b>Space</b><span>긴급 부스트 (에너지 25)</span>
+      <b>P / Esc · M</b><span>일시정지 · 음소거</span>
+    </div>
+    <div class="ctrl only-touch">
+      <b>왼쪽 아래 끌기</b><span>우주선 이동</span>
+      <b>화면 누르고 있기</b><span>그 자리에 중력: 끌어당기기</span>
+      <b>밀기 버튼</b><span>중력을 밀어내기로 전환 (소행성 던지기, 탄환 반사)</span>
+      <b>부스트 버튼</b><span>순간 가속 (에너지 25)</span>
+    </div>
+    <div class="tip only-touch" style="display:none" id="landTip">📱 가로로 돌리면 더 넓게 보여요</div>
+    <div class="tip">화물을 모아 <b style="color:#5ff6ff">탈출 게이트</b>로! 화물이 많을수록 무거워져요.<br>
+      빠르게 날아간 소행성은 적을 박살냅니다. 5개 섹터를 돌파하세요.</div>
+    ${best() ? `<div class="tip">최고 기록: <b style="color:#ffc93c">${fmt(best())}</b></div>` : ''}
+    <button class="big" id="go">출항하기</button>
+    <div class="row"><button class="sm" id="inst" style="display:none">📲 앱으로 설치</button></div>
+    <div class="credit">기획·밸런스·리뷰: ChatGPT &nbsp;|&nbsp; 구현: Claude</div>`);
+  if (isTouch() && VH > VW) document.getElementById('landTip').style.display = 'block';
+  document.getElementById('inst').onclick = doInstall;
+  refreshInstall();
+  document.getElementById('go').onclick = () => {
+    sfx(1, 0.01);
+    if (isTouch()) { try { const p = document.documentElement.requestFullscreen?.(); p && p.catch(() => { }); } catch (e) { } }
+    newRun();
+  };
+}
+function showUpgrade(sm) {
+  state = 'upgrade';
+  const pool = UPG.filter(u => G.upg[u.id] < 2 && !(u.id === 'hull' && G.hull >= G.maxHull));
+  const picks = pool.sort(() => Math.random() - .5).slice(0, 3);
+  const head = sm.timeout
+    ? `<h2 style="color:#ff6b8b">항로 붕괴!</h2><div class="sum">시간 초과로 긴급 도약했습니다.<br>화물 ${sm.lostN}개 손실 · 남은 ${sm.kept}개 정산 <span class="g">+${fmt(sm.gain)}</span><br>다음 섹터 시작 5초간 무적</div>`
+    : `<h2 style="color:#5ff6ff">섹터 돌파!</h2><div class="sum">${sm.name} 탈출 성공<br>
+        화물 ${sm.n}개 정산 <span class="g">+${fmt(sm.cargo)}</span> · 탈출 보너스 <span class="g">+500</span>
+        ${sm.intact ? ' · 무손실 보너스 <span class="g">+300</span>' : ''}<br>
+        총 <span class="g">+${fmt(sm.gain)}</span> → 현재 점수 <span class="g">${fmt(G.score)}</span></div>`;
+  showOv(`${head}
+    <div class="tip" style="margin-top:14px">다음 섹터: <b>${SECTORS[G.sector + 1].name}</b> · 업그레이드 하나를 고르세요</div>
+    <div class="cards">${picks.map(u => `<div class="card" data-id="${u.id}"><div class="ic">${u.icon}</div><div class="nm">${u.name}</div><div class="ds">${u.desc}</div><div class="lv">${u.id === 'hull' ? `선체 ${G.hull}/${G.maxHull}` : `Lv ${G.upg[u.id]} → ${G.upg[u.id] + 1}`}</div></div>`).join('')}</div>`);
+  ov.querySelectorAll('.card').forEach(el => el.onclick = () => {
+    const id = el.dataset.id;
+    if (id === 'hull') G.hull = Math.min(G.maxHull, G.hull + 1);
+    G.upg[id]++;
+    sfx(660, 0.15, 'triangle', 0.1, 990);
+    G.sector++; startSector();
+  });
+}
+function gameOver(win, sm) {
+  state = 'over';
+  const nb = G.score > best(); if (nb) store('gs_best', G.score);
+  showOv(`
+    <h2 style="color:${win ? '#ffc93c' : '#ff6b8b'}">${win ? '🎉 밀수 성공! 봉쇄 돌파' : '💥 우주선 파괴'}</h2>
+    <div class="sub">${win ? `5개 섹터 완주 · 남은 선체 보너스 +${fmt(G.hull * 1000)}` : `섹터 ${G.sector + 1} · ${SECTORS[G.sector].name}에서 침몰`}</div>
+    <div class="score">${fmt(G.score)}</div>
+    <div class="sum">${nb ? '<span class="g">★ 최고 기록 갱신! ★</span><br>' : `최고 기록 ${fmt(best())}<br>`}
+      회수한 화물 ${G.stats.cargo}개 · 잃어버린 화물 ${G.stats.lost}개 · 격추 ${G.stats.kills}</div>
+    <button class="big" id="go">다시 출항</button>
+    <div class="credit">기획·밸런스·리뷰: ChatGPT &nbsp;|&nbsp; 구현: Claude</div>`);
+  document.getElementById('go').onclick = newRun;
+}
+function togglePause() {
+  if (state === 'play') {
+    state = 'pause';
+    showOv(`<h2>일시정지</h2><div class="tip">${isTouch() ? '' : 'P 또는 Esc로 계속'}</div>
+      <button class="big" id="go">계속하기</button>
+      <div class="row"><button class="sm" id="snd">${muted ? '🔇 소리 켜기' : '🔊 소리 끄기'}</button><button class="sm" id="home">처음으로</button></div>`);
+    document.getElementById('go').onclick = togglePause;
+    document.getElementById('snd').onclick = () => { muted = !muted; document.getElementById('snd').textContent = muted ? '🔇 소리 켜기' : '🔊 소리 끄기'; };
+    document.getElementById('home').onclick = () => { G = null; showTitle(); };
+  } else if (state === 'pause') { state = 'play'; hideOv(); }
+}
+
+/* ---------- 앱 설치 (PWA) ---------- */
+let installEvt = null;
+const STANDALONE = matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function refreshInstall() {
+  const b = document.getElementById('inst'); if (!b) return;
+  b.style.display = !STANDALONE && (installEvt || IOS) ? 'inline-block' : 'none';
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; refreshInstall(); });
+addEventListener('appinstalled', () => { installEvt = null; refreshInstall(); });
+function doInstall() {
+  if (installEvt) {
+    installEvt.prompt();
+    installEvt.userChoice.finally(() => { installEvt = null; refreshInstall(); });
+  } else if (IOS) {
+    showOv(`<h2>📲 홈 화면에 설치하기</h2>
+      <div class="sum" style="text-align:left;max-width:340px;margin:14px auto">
+        1. <b>Safari</b>로 이 페이지를 열어요<br>
+        2. 아래쪽 <b>공유 버튼</b>(네모에 위쪽 화살표)을 눌러요<br>
+        3. <b>'홈 화면에 추가'</b>를 고르고 <b>추가</b>를 눌러요<br>
+        4. 홈 화면의 <b>중력밀수꾼</b> 아이콘으로 실행하면 전체 화면 앱처럼 열려요</div>
+      <button class="big" id="back">확인</button>`);
+    document.getElementById('back').onclick = showTitle;
+  }
+}
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  try { navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
+}
+
+/* ---------- loop ---------- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.033, (now - last) / 1000); last = now;
+  if (state === 'play' || state === 'dying') update(dt);
+  render();
+  requestAnimationFrame(frame);
+}
+showTitle();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
